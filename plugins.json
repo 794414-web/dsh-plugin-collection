@@ -1,0 +1,124 @@
+[
+  {
+    "name": "billion-context",
+    "version": "0.1.219",
+    "license": "MIT",
+    "url": "https://registry.npmjs.org/billion-context/-/billion-context-0.1.219.tgz",
+    "sha256": "0484cfbd9fbfcf8f376a813ba3b646b805f09135dbe0d09e8e767eb63b2f3196",
+    "notice": [
+      "package/LICENSE"
+    ]
+  },
+  {
+    "name": "brooks-lint",
+    "version": "2.1.1",
+    "license": "MIT",
+    "url": "https://registry.npmjs.org/brooks-lint/-/brooks-lint-2.1.1.tgz",
+    "sha256": "be8d5843a26b7838c5052be47dbe820e748ed14fa44e7d7ec839a91aceb457c1",
+    "notice": [
+      "package/LICENSE"
+    ]
+  },
+  {
+    "name": "@wxg-prc-cpg/browser-skill-dsh-plugin",
+    "version": "0.6.0",
+    "license": "MIT",
+    "url": "https://registry.npmjs.org/@wxg-prc-cpg/browser-skill-dsh-plugin/-/browser-skill-dsh-plugin-0.6.0.tgz",
+    "sha256": "7e7d6d3fa88a871c4142d9eda3310b0573b9d6d37624a34891fa93f2a73225f6",
+    "notice": [
+      "package/LICENSE"
+    ]
+  },
+  {
+    "name": "@nanmicoder/dsh-agent-teams",
+    "version": "0.1.34",
+    "license": "MIT",
+    "url": "https://registry.npmjs.org/@nanmicoder/dsh-agent-teams/-/dsh-agent-teams-0.1.34.tgz",
+    "sha256": "f10b9c0699249f8c71b840cba4fb0fe4261258fab09b04f6c25a08d568f4ec2c",
+    "notice": [
+      "package/LICENSE"
+    ]
+  },
+  {
+    "name": "dsh-blender-plugin",
+    "version": "3.0.6",
+    "license": "BSD-3-Clause",
+    "url": "https://registry.npmjs.org/dsh-blender-plugin/-/dsh-blender-plugin-3.0.6.tgz",
+    "sha256": "d592366cc3183fd805319139d17bca786c9046c879efedc2cfc4066211c5e005",
+    "notice": [
+      "package/LICENSE"
+    ]
+  },
+  {
+    "name": "dsh-context",
+    "version": "0.94.1",
+    "license": "Apache-2.0",
+    "url": "https://registry.npmjs.org/dsh-context/-/dsh-context-0.94.1.tgz",
+    "sha256": "0a8d06c701903db1c5a67110287560bbda5f655456cad872249fad7bcc0223de",
+    "notice": [
+      "package/LICENSE"
+    ]
+  },
+  {
+    "name": "@meiyukichan/dsh-magica-imp-lark",
+    "version": "0.2.1-alpha.4",
+    "license": "MIT",
+    "url": "https://registry.npmjs.org/@meiyukichan/dsh-magica-imp-lark/-/dsh-magica-imp-lark-0.2.1-alpha.4.tgz",
+    "sha256": "d78c4897054c8e24cc05b8c2334038ccaad73c811632bb750f590319c8246a52",
+    "notice": []
+  },
+  {
+    "name": "dsh-mobile",
+    "version": "0.9.16",
+    "license": "Apache-2.0",
+    "url": "https://registry.npmjs.org/dsh-mobile/-/dsh-mobile-0.9.16.tgz",
+    "sha256": "0ab9d560f726a504b30a5f5a743a7c88380ffd0781dfe906a21aad3097b5a315",
+    "notice": [
+      "package/LICENSE"
+    ]
+  },
+  {
+    "name": "@linxin666/dsh-web-all",
+    "version": "0.4.26",
+    "license": "Apache-2.0",
+    "url": "https://registry.npmjs.org/@linxin666/dsh-web-all/-/dsh-web-all-0.4.26.tgz",
+    "sha256": "67af6ee44716d9741b9aad7963260e18c3d970ecaca04a44706952faaacf78d1",
+    "notice": [
+      "package/LICENSE"
+    ]
+  },
+  {
+    "name": "@wxg-prc-cpg/dsh-weknora",
+    "version": "0.1.0",
+    "license": "MIT",
+    "url": "https://registry.npmjs.org/@wxg-prc-cpg/dsh-weknora/-/dsh-weknora-0.1.0.tgz",
+    "sha256": "3c91233ab69944128c1cf0d3ed2c16ef77fbf33d397fafd5e1e3734037b687fe",
+    "notice": []
+  },
+  {
+    "name": "dshmarket",
+    "version": "1.88.1",
+    "license": "MIT",
+    "url": "https://registry.npmjs.org/dshmarket/-/dshmarket-1.88.1.tgz",
+    "sha256": "d25ee822a1b1bbd61ac153036ee58cb2a8c899785ed4259a2803e45d53a135e7",
+    "notice": [
+      "package/LICENSE"
+    ]
+  },
+  {
+    "name": "@vectorize-io/hindsight-coding-agents",
+    "version": "0.9.1",
+    "license": null,
+    "url": "https://registry.npmjs.org/@vectorize-io/hindsight-coding-agents/-/hindsight-coding-agents-0.9.1.tgz",
+    "sha256": "690bb5c89af352be13c9590ed4cf030b41b92fa9e3843c8dd55cd25dad2657b6",
+    "notice": []
+  },
+  {
+    "name": "@zilliz/memsearch-dsh",
+    "version": "0.1.13",
+    "license": "MIT",
+    "url": "https://registry.npmjs.org/@zilliz/memsearch-dsh/-/memsearch-dsh-0.1.13.tgz",
+    "sha256": "bebdb1f68358143cb8f9588f733c984c2d62d07d74ddee8b61dd1920bb5a4ba7",
+    "notice": []
+  }
+]

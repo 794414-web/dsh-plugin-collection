@@ -1,0 +1,5 @@
+- insert:
+    - id: local-stream-recovery
+      name: '@local/dsh-stream-recovery'
+      config:
+        delaysSeconds: [3, 5, 10, 20, 30, 60, 60, 60, 60, 60]
