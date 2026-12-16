@@ -1,13 +1,19 @@
 # DeepSeek Harness 桌面插件合集
 
-[下载合集 ZIP](https://github.com/794414-web/dsh-plugin-collection/releases/download/v1.0.0/DSH-plugins.zip) · [发布页](https://github.com/794414-web/dsh-plugin-collection/releases/tag/v1.0.0)
+[下载合集 ZIP](https://github.com/794414-web/dsh-plugin-collection/releases/download/v1.1.0/DSH-plugins-v1.1.0.zip) · [发布页](https://github.com/794414-web/dsh-plugin-collection/releases/tag/v1.1.0)
 
-本次收录 DSH 0.3.0-rc.1 桌面环境的 15 个外装插件包。客户端自带的基础组件、Web 界面、Desktop Host 和 Computer Use 随 DSH 获取。未附个人配置、账号或会话数据。
+本次收录 DSH 0.3.0-rc.1 桌面环境的 16 个外装插件包（15 个启用；MemSearch 保留安装但未启用）。客户端自带的基础组件、Web 界面、Desktop Host 和 Computer Use 随 DSH 获取。未附个人配置、账号或会话数据。
 
 ## 先选需要的插件
 
 - [断流自动重试 1.1.0](dsh-stream-recovery/) 支持分段等待和失败后续跑。重试可能增加模型费用。
 - [会话接力 0.1.5](dsh-session-relay/) 默认管理 xingchiap 接入。**原生压缩与 billion-context 0.1.219 存在冲突**，需要接力压缩时请选择原生压缩并用 `/relay status` 检查。
+
+- [星驰 Codex 来源标识 1.1.0](dsh-xingchi-codex/) 清理选定星驰推理请求的显式客户端和 SDK 标识；不保证隐藏客户端。保留提示词、工具、会话关联与原有传输行为。
+
+## 本次更新
+
+新增完整星驰插件源码及验证测试。9 项单元测试和 7 项安装版本地 HTTP 集成测试通过；未对星驰服务端进行身份识别测试。三个本地插件按当前磁盘文件同步，第三方版本与上一版一致。
 
 ## 如何安装
 

@@ -1,0 +1,6 @@
+- insert:
+    - id: local-xingchi-codex
+      name: '@local/dsh-xingchi-codex'
+      config:
+        enabled: true
+        providers: [xingchiap, aaa]

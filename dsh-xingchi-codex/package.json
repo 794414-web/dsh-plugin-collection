@@ -1,0 +1,10 @@
+{
+  "name": "@local/dsh-xingchi-codex",
+  "version": "1.1.0",
+  "description": "星驰来源标识适配与客户端元数据清理（不保证隐藏客户端）",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./index.js", "./locale/*.json": "./locale/*.json" },
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "scripts": { "test": "node --test index.test.js" }
+}

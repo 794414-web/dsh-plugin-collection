@@ -7,7 +7,8 @@
     "sha256": "0484cfbd9fbfcf8f376a813ba3b646b805f09135dbe0d09e8e767eb63b2f3196",
     "notice": [
       "package/LICENSE"
-    ]
+    ],
+    "enabled": true
   },
   {
     "name": "brooks-lint",
@@ -17,7 +18,8 @@
     "sha256": "be8d5843a26b7838c5052be47dbe820e748ed14fa44e7d7ec839a91aceb457c1",
     "notice": [
       "package/LICENSE"
-    ]
+    ],
+    "enabled": true
   },
   {
     "name": "@wxg-prc-cpg/browser-skill-dsh-plugin",
@@ -27,7 +29,8 @@
     "sha256": "7e7d6d3fa88a871c4142d9eda3310b0573b9d6d37624a34891fa93f2a73225f6",
     "notice": [
       "package/LICENSE"
-    ]
+    ],
+    "enabled": true
   },
   {
     "name": "@nanmicoder/dsh-agent-teams",
@@ -37,7 +40,8 @@
     "sha256": "f10b9c0699249f8c71b840cba4fb0fe4261258fab09b04f6c25a08d568f4ec2c",
     "notice": [
       "package/LICENSE"
-    ]
+    ],
+    "enabled": true
   },
   {
     "name": "dsh-blender-plugin",
@@ -47,7 +51,8 @@
     "sha256": "d592366cc3183fd805319139d17bca786c9046c879efedc2cfc4066211c5e005",
     "notice": [
       "package/LICENSE"
-    ]
+    ],
+    "enabled": true
   },
   {
     "name": "dsh-context",
@@ -57,7 +62,8 @@
     "sha256": "0a8d06c701903db1c5a67110287560bbda5f655456cad872249fad7bcc0223de",
     "notice": [
       "package/LICENSE"
-    ]
+    ],
+    "enabled": true
   },
   {
     "name": "@meiyukichan/dsh-magica-imp-lark",
@@ -65,7 +71,8 @@
     "license": "MIT",
     "url": "https://registry.npmjs.org/@meiyukichan/dsh-magica-imp-lark/-/dsh-magica-imp-lark-0.2.1-alpha.4.tgz",
     "sha256": "d78c4897054c8e24cc05b8c2334038ccaad73c811632bb750f590319c8246a52",
-    "notice": []
+    "notice": [],
+    "enabled": true
   },
   {
     "name": "dsh-mobile",
@@ -75,7 +82,8 @@
     "sha256": "0ab9d560f726a504b30a5f5a743a7c88380ffd0781dfe906a21aad3097b5a315",
     "notice": [
       "package/LICENSE"
-    ]
+    ],
+    "enabled": true
   },
   {
     "name": "@linxin666/dsh-web-all",
@@ -85,7 +93,8 @@
     "sha256": "67af6ee44716d9741b9aad7963260e18c3d970ecaca04a44706952faaacf78d1",
     "notice": [
       "package/LICENSE"
-    ]
+    ],
+    "enabled": true
   },
   {
     "name": "@wxg-prc-cpg/dsh-weknora",
@@ -93,7 +102,8 @@
     "license": "MIT",
     "url": "https://registry.npmjs.org/@wxg-prc-cpg/dsh-weknora/-/dsh-weknora-0.1.0.tgz",
     "sha256": "3c91233ab69944128c1cf0d3ed2c16ef77fbf33d397fafd5e1e3734037b687fe",
-    "notice": []
+    "notice": [],
+    "enabled": true
   },
   {
     "name": "dshmarket",
@@ -103,7 +113,8 @@
     "sha256": "d25ee822a1b1bbd61ac153036ee58cb2a8c899785ed4259a2803e45d53a135e7",
     "notice": [
       "package/LICENSE"
-    ]
+    ],
+    "enabled": true
   },
   {
     "name": "@vectorize-io/hindsight-coding-agents",
@@ -111,7 +122,8 @@
     "license": null,
     "url": "https://registry.npmjs.org/@vectorize-io/hindsight-coding-agents/-/hindsight-coding-agents-0.9.1.tgz",
     "sha256": "690bb5c89af352be13c9590ed4cf030b41b92fa9e3843c8dd55cd25dad2657b6",
-    "notice": []
+    "notice": [],
+    "enabled": true
   },
   {
     "name": "@zilliz/memsearch-dsh",
@@ -119,6 +131,7 @@
     "license": "MIT",
     "url": "https://registry.npmjs.org/@zilliz/memsearch-dsh/-/memsearch-dsh-0.1.13.tgz",
     "sha256": "bebdb1f68358143cb8f9588f733c984c2d62d07d74ddee8b61dd1920bb5a4ba7",
-    "notice": []
+    "notice": [],
+    "enabled": false
   }
 ]

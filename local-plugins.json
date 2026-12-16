@@ -1,0 +1,20 @@
+[
+  {
+    "name": "@local/dsh-session-relay",
+    "version": "0.1.5",
+    "directory": "dsh-session-relay",
+    "enabled": true
+  },
+  {
+    "name": "@local/dsh-stream-recovery",
+    "version": "1.1.0",
+    "directory": "dsh-stream-recovery",
+    "enabled": true
+  },
+  {
+    "name": "@local/dsh-xingchi-codex",
+    "version": "1.1.0",
+    "directory": "dsh-xingchi-codex",
+    "enabled": true
+  }
+]
