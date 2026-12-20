@@ -1,13 +1,15 @@
 import { randomUUID, createHash } from 'node:crypto'
 
-const schedule = [3,5,10,20,30,60,60,60,60,60]
-const defaults = { enabled:true, maxRetries:10, spacingSeconds:3, autoResume:true, resumeSeconds:30, fallbackModel:'' }
+const retryDelayMs = 2000
+const defaults = { enabled:true, autoResume:true, resumeSeconds:30, fallbackModel:'' }
 export function validate(input) {
-  const settings = {...defaults, ...input}
-  const {enabled,maxRetries,spacingSeconds,autoResume,resumeSeconds,fallbackModel} = settings
+  // Ignore settings from older releases; retries are now fixed at two seconds and unbounded.
+  const {maxRetries,spacingSeconds,delaysSeconds,...current} = input ?? {}
+  const settings = {...defaults, ...current}
+  const {enabled,autoResume,resumeSeconds,fallbackModel} = settings
   const inRange = (n,min,max) => Number.isInteger(n) && n>=min && n<=max
   if (Object.keys(settings).some(k=>!Object.hasOwn(defaults,k)) || typeof enabled!=='boolean' || typeof autoResume!=='boolean' ||
-      !inRange(maxRetries,1,10) || !inRange(spacingSeconds,1,30) || !inRange(resumeSeconds,10,300) ||
+      !inRange(resumeSeconds,10,300) ||
       typeof fallbackModel!=='string' || !/^(?:[\w][\w.:-]{0,127})?$/.test(fallbackModel) || /^(sk-|ghp_|github_pat_)/i.test(fallbackModel)) throw Error('Invalid recovery settings')
   return settings
 }
@@ -69,11 +71,54 @@ export function createQueue(spacing) {
   }
 }
 
-export function installRecovery(ctx,{settings,record,pending},delays=schedule) {
-  if (!Array.isArray(delays) || delays.length>10 || !delays.every(n=>Number.isInteger(n)&&n>=1&&n<=300)) throw Error('Invalid delaysSeconds')
+export function installRecovery(ctx,{settings,record,pending}) {
   const steps=new WeakMap(), active=new WeakMap(), lifetime=new AbortController()
-  const queue=createQueue(settings().spacingSeconds*1000)
+  const compactionCalls=new WeakSet()
+  const waitForRetry=signal=>new Promise(resolve=>{
+    if (signal.aborted) return resolve(false)
+    const timer=setTimeout(()=>{signal.removeEventListener('abort',cancel);resolve(true)},retryDelayMs)
+    function cancel(){clearTimeout(timer);resolve(false)}
+    signal.addEventListener('abort',cancel,{once:true})
+  })
   ctx.effect(()=>()=>lifetime.abort())
+  ctx.on('llm/stream', (options,next)=>{
+    if (options.purpose!=='compaction' || compactionCalls.has(options) || !settings().enabled) return next()
+    return (async function*(){
+      const signal=AbortSignal.any([lifetime.signal,...(options.signal ? [options.signal] : [])])
+      signal.throwIfAborted()
+      let stream=next(), retry=0
+      const retryId=randomUUID()
+      for (;;) {
+        signal.throwIfAborted()
+        const chunks=[]
+        let failure
+        for await (const chunk of stream) {
+          signal.throwIfAborted()
+          chunks.push(chunk)
+          if (chunk.type==='finish' && chunk.reason.kind==='error') failure=chunk.reason.failure
+        }
+        signal.throwIfAborted()
+        const config=settings(), category=classify(failure)
+        if (!failure || !config.enabled) {
+          yield* chunks
+          return
+        }
+        const delay=retryDelayMs
+        const slot={sessionId:options.sessionId,kind:'retry',category,until:Date.now()+delay}
+        pending.set(retryId,slot)
+        record({...slot,retry:++retry})
+        try {
+          if (!await waitForRetry(signal)) signal.throwIfAborted()
+          signal.throwIfAborted()
+        } finally { pending.delete(retryId) }
+        // Waterfall continuations are single-use; a fresh call re-enters the
+        // supported LLM seam while this identity guard skips only our wrapper.
+        const request={...options,signal}
+        compactionCalls.add(request)
+        stream=ctx.llm.stream(request)
+      }
+    })()
+  })
   ctx.on('session/event',(session,e)=>{
     const entry=active.get(session)
     if (!entry || e.data?.turn!==entry.turn) return
@@ -86,33 +131,24 @@ export function installRecovery(ctx,{settings,record,pending},delays=schedule) {
   ctx.on('agent/request-error', async (p,next)=>{
     const {agent,turn,step,provider,failure,signal,retryPolicy}=p
     const config=settings()
-    if (!config.enabled || retryPolicy?.mode==='always') return next()
-    const handled=await next()
-    if (handled || signal.aborted || lifetime.signal.aborted) return handled
+    if (!config.enabled) return next()
+    if (signal.aborted || lifetime.signal.aborted || failure?.code==='ABORTED') return
     const category=classify(failure), sessionId=agent.id
-    if (['unknown','model','permanent'].includes(category)) {
-      const fingerprint=createHash('sha256').update(String(failure.code)).digest('hex').slice(0,8)
-      record({sessionId,kind:category==='unknown'?'unknown':'failed',category,fingerprint})
-      return
-    }
     let state=steps.get(agent)
     if (!state || state.turn!==turn || state.step!==step) {
       state={turn,step,count:0,retryId:randomUUID()}
       steps.set(agent,state)
     }
-    const maxRetries=Math.min(config.maxRetries,delays.length)
-    if (state.count>=maxRetries) return
     const info={turn,step,retryId:state.retryId,retry:++state.count}
-    const delay=Math.ceil(Math.max(delays[info.retry-1]*1000,failure.providerRetryAfterMs || 0))
+    const delay=retryDelayMs
     const slot={sessionId,kind:'retry',category,until:Date.now()+delay}
     const abort=new AbortController()
     const combined=AbortSignal.any([signal,lifetime.signal,abort.signal])
-    const waiting=queue(provider,slot.until,slot,combined)
     pending.set(info.retryId,slot)
     try {
-      agent.session.append('llm/retry',{...info,provider,mode:'normal',policyKey:'local-stream-recovery/v1',maxRetries,delayMs:Math.max(delay,slot.until-Date.now()),failure})
+      agent.session.append('llm/retry',{...info,provider,mode:'always',policyKey:'local-stream-recovery/v2',delayMs:delay,failure})
       record({...slot,retry:info.retry})
-      if (!await waiting || combined.aborted) {
+      if (!await waitForRetry(combined) || combined.aborted) {
         active.delete(agent.session)
         record({sessionId,kind:'cancelled',category})
         return
@@ -124,5 +160,5 @@ export function installRecovery(ctx,{settings,record,pending},delays=schedule) {
       pending.delete(info.retryId)
       abort.abort()
     }
-  })
+  }, {prepend:true})
 }

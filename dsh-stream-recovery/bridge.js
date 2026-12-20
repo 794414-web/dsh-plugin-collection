@@ -1,6 +1,6 @@
 // Use the existing authenticated DSH HTTP carrier; never bind a second port.
 const path = '/api/local-stream-recovery/v1'
-const fields = ['enabled', 'maxRetries', 'spacingSeconds', 'autoResume', 'resumeSeconds', 'fallbackModel']
+const fields = ['enabled', 'autoResume', 'resumeSeconds', 'fallbackModel']
 
 export function installBridge(ctx, {snapshot, update, cancel}) {
   let busy = false

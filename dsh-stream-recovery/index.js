@@ -6,8 +6,7 @@ export const name = 'local-stream-recovery'
 export const inject = ['agents','llm']
 
 export function apply(ctx,config={}) {
-  const {delaysSeconds,...options}=config
-  let policy=validate(options)
+  let policy=validate(config)
   const history=[],pending=new Map()
   const settings=()=>policy
   function record({sessionId,kind,category,fingerprint,retry}) {
@@ -20,12 +19,15 @@ export function apply(ctx,config={}) {
     const editor=ctx.get('configEditor'), entry=ctx.fiber.entry
     if (!entry || !editor) throw Error('Configuration cannot be saved in this profile')
     const next=validate({...policy,...patch})
-    await editor.edit(entry,current=>({...current,...next}))
+    await editor.edit(entry,current=>{
+      const {delaysSeconds,maxRetries,spacingSeconds,...stored}=current
+      return {...stored,...next}
+    })
     policy=next
     return snapshot()
   }
   const shared={classify,settings,record,pending}
-  installRecovery(ctx,shared,delaysSeconds)
+  installRecovery(ctx,shared)
   const cancel=policy.enabled ? installResume(ctx,shared) : ()=>0
   ctx.inject(['webServer'], c=>{installBridge(c,{snapshot,update,cancel})})
 }
