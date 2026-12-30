@@ -65,6 +65,7 @@ function fixture({ pendingOpen = false, failFirstOpen = false } = {}) {
 function assertNoRelayHooks(fx) {
   assert.equal(fx.hookCount('llm/stream'), 0);
   assert.equal(fx.hookCount('llm-pi-ai/request-headers'), 0);
+  assert.equal(fx.hookCount('agent/request-finish'), 0);
 }
 
 test('dispose during pending domain open closes once, installs no late hooks, and permits re-enable', { timeout: 5000 }, async () => {
@@ -85,6 +86,7 @@ test('dispose during pending domain open closes once, installs no late hooks, an
     assert.ok(fx.facility.get('session_relay'));
     assert.equal(fx.hookCount('llm/stream'), 1);
     assert.equal(fx.hookCount('llm-pi-ai/request-headers'), 1);
+    assert.equal(fx.hookCount('agent/request-finish'), 1);
     assert.equal(fx.commandsRegistered, 1);
     await second.dispose();
     assert.equal(fx.closes, 2);

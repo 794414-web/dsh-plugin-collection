@@ -1,6 +1,8 @@
 // Use the existing authenticated DSH HTTP carrier; never bind a second port.
-const path = '/api/local-stream-recovery/v1'
-const fields = ['enabled', 'autoResume', 'resumeSeconds', 'fallbackModel']
+// The old v1 handler could outlive its plugin until Host restart. Never
+// send new settings or cancellation requests to that stale instance.
+const path = '/api/local-stream-recovery/v2'
+const fields = ['enabled', 'maxRetries', 'autoResume', 'resumeSeconds', 'fallbackModel']
 
 export function installBridge(ctx, {snapshot, update, cancel}) {
   let busy = false
@@ -32,6 +34,9 @@ export function installBridge(ctx, {snapshot, update, cancel}) {
     busy = true
     try {
       if (input?.action === 'cancel') {
+        // Compare and cancel in the same tick. Never apply an old confirmation
+        // to a replacement job, even if it belongs to the same session.
+        if (!input.resumeVersion || input.resumeVersion !== snapshot().resumeVersion) return send(409)
         await cancel()
         return send(200, snapshot())
       }

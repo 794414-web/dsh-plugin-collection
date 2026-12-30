@@ -7,12 +7,19 @@ function fixture(count, { tools = false, compact = true, shutdown, leading = [],
   let serial = 0;
   let state = historyProjection.init();
   const nodes = [];
-  function append(type, data = {}) {
+  function append(type, data = {}, surfaceOp = 'append') {
     const seq = ++serial;
-    const event = { seq, type, data, surfaceOp: 'append' };
+    const event = { seq, type, data, surfaceOp };
     events.set(seq, event);
     state = historyProjection.apply(state, event);
-    nodes.push(seq);
+    if (surfaceOp === 'append') nodes.push(seq);
+    else if (surfaceOp?.op === 'replace') {
+      const from = nodes.indexOf(surfaceOp.startSeq);
+      const to = nodes.indexOf(surfaceOp.endSeq);
+      assert.ok(from >= 0 && to >= from, 'fixture replacement must use current surface bounds');
+      nodes.splice(from, to - from + 1, seq);
+      session.surface.replaceGeneration++;
+    }
     return seq;
   }
   append('system/message');
@@ -26,7 +33,14 @@ function fixture(count, { tools = false, compact = true, shutdown, leading = [],
     if (tools) { append('tool/result'); append('tool/result'); }
   }
   const latest = append('user/message', { text: 'Continue with current work.' });
-  const session = { surface: { nodes, replaceGeneration: 0 }, eventAt: seq => events.get(seq) };
+  const session = {
+    surface: { nodes, replaceGeneration: 0 },
+    eventAt: seq => events.get(seq),
+    append(type, data, intent = { surfaceOp: 'append' }) {
+      const seq = append(type, data, intent.surfaceOp);
+      return events.get(seq);
+    },
+  };
   const agent = { session };
   const ranges = [];
   const engine = { async compactRegion(start, end, actual, signal) {
@@ -45,13 +59,8 @@ function fixture(count, { tools = false, compact = true, shutdown, leading = [],
     }
     assert.equal(pending, 0, 'no tool pair straddles a replacement boundary');
     ranges.push({ start, end, assistants, seqs: old.map(event => event.seq) });
-    const checkpoint = ++serial;
-    const event = { seq: checkpoint, type: 'user/message', data: { text: 'Durable summary of completed work.' },
-      surfaceOp: { op: 'replace', startSeq: start, endSeq: end } };
-    events.set(checkpoint, event);
-    state = historyProjection.apply(state, event);
-    nodes.splice(from, to - from + 1, checkpoint);
-    session.surface.replaceGeneration++;
+    session.append('user/message', { text: 'Durable summary of completed work.' },
+      { surfaceOp: { op: 'replace', startSeq: start, endSeq: end } });
   } };
   const historyOf = () => state;
   const guard = createHistoryGuard({ compaction: () => compact ? engine : undefined, historyOf, signal: shutdown?.signal });
@@ -75,6 +84,46 @@ test('90 assistant messages compact once to 20 and preserve the system head and 
   assert.equal(fx.nodes[0], system);
   assert.equal(fx.nodes.at(-1), fx.latest);
   assert.equal(fx.events.size, rawSize + 1, 'shadowed source records are not deleted');
+});
+
+test('default token threshold starts at 200,000 even with few replies and remeasures after each batch', async () => {
+  const fx = fixture(10);
+  let totalTokens = 199_999;
+  const originalCompact = fx.engine.compactRegion;
+  let calls = 0;
+  fx.engine.compactRegion = async (...args) => {
+    await originalCompact(...args);
+    calls++;
+    if (calls === 2) totalTokens = 180_000;
+  };
+  const guard = createHistoryGuard({
+    compaction: () => fx.engine,
+    historyOf: fx.historyOf,
+    measureOf: () => ({
+      totalTokens,
+      nodes: fx.historyOf().nodes.map(node => ({ seq: node.seq, tokens: 1000 })),
+    }),
+  });
+
+  assert.equal(await guard.ensure(fx.agent), 0);
+  assert.equal(fx.ranges.length, 0);
+  totalTokens = 200_000;
+  assert.equal(await guard.ensure(fx.agent), 2);
+  assert.equal(assistantCount(fx.historyOf()), 2);
+  assert.equal(fx.ranges.length, 2);
+});
+
+test('token threshold does not compact without a valid token measurement', async () => {
+  const fx = fixture(10);
+  const guard = createHistoryGuard({
+    compaction: () => fx.engine,
+    historyOf: fx.historyOf,
+    measureOf: () => undefined,
+    compactAfter: 90,
+    retainAssistants: 2,
+  });
+  assert.equal(await guard.ensure(fx.agent), 0);
+  assert.equal(fx.ranges.length, 0);
 });
 
 test('all leading and interleaved system/developer instructions stay verbatim in surface order', async () => {
@@ -110,7 +159,7 @@ test('protected boundaries never consume a recent reply to find a replacement', 
     { seq: 71, type: 'tool/result', calls: 0 },
     ...Array.from({ length: 20 }, (_, index) => ({ seq: 72 + index, type: 'assistant/message', calls: 0 })),
   ];
-  assert.throws(() => selectHistoryPrefix({ nodes, assistants: 90 }), /without replacing system\/developer instructions/);
+  assert.throws(() => selectHistoryPrefix({ nodes, assistants: 90 }), /without crossing system\/developer instructions/);
 });
 
 test('an existing 101-assistant conversation is repaired using an 80-assistant summary', async () => {
@@ -161,6 +210,35 @@ test('summary failure preserves source history and never falls through to a mode
   await assert.rejects(fx.guard.ensure(fx.agent), /summary failed/);
   assert.deepEqual(fx.nodes, before);
   await fx.guard.drain();
+});
+
+test('q routes use a local checkpoint and never call the compaction backend', async () => {
+  const fx = fixture(90, { compact: false });
+  fx.agent.options = { provider: 'q', model: 'q-test' };
+  let local = 0;
+  const guard = createHistoryGuard({
+    // Inspecting backend configuration is necessary to honor explicit routes;
+    // the transaction itself must never run for this target.
+    compaction: () => ({ compactRegion() { assert.fail('q must not reach the compaction backend'); } }),
+    historyOf: fx.historyOf,
+    onLocalCheckpoint: () => { local++; },
+  });
+  assert.equal(await guard.ensure(fx.agent), 1);
+  assert.equal(local, 1);
+  assert.equal(assistantCount(fx.historyOf()), 20);
+  assert.ok([...fx.events.values()].some(event => event.type === 'user/message'
+    && event.data.source?.kind === 'compact-checkpoint'));
+});
+
+test('q local checkpoint respects cancellation before changing the surface', async () => {
+  const fx = fixture(90, { compact: false });
+  fx.agent.options = { provider: 'q', model: 'q-test' };
+  const controller = new AbortController();
+  controller.abort(new Error('cancel local checkpoint'));
+  const before = [...fx.nodes];
+  const guard = createHistoryGuard({ compaction: () => undefined, historyOf: fx.historyOf });
+  await assert.rejects(guard.ensure(fx.agent, controller.signal), /cancel local checkpoint/);
+  assert.deepEqual(fx.nodes, before);
 });
 
 test('pre-cancellation and unload abort compaction and let drain settle', async () => {
@@ -221,6 +299,16 @@ test('all old instruction-bounded candidates are priced after recent-reply clipp
     assert.ok(range.seqs.every(seq => !recent.includes(seq)));
     assert.ok(range.seqs.every(seq => !['system/message', 'developer/message'].includes(fx.events.get(seq).type)));
   }
+});
+
+test('an expensive quoted checkpoint should not cause an extra call under count pressure alone', () => {
+  const fx = fixture(140);
+  const [full, short] = selectHistoryRanges(fx.historyOf());
+  assert.deepEqual([full.assistants, short.assistants], [80, 40]);
+  const measurement = measured(fx, node => node.seq === short.start ? 5000 : 1);
+  assert.equal(selectHistoryPrefix(fx.historyOf(), {}, measurement).start, full.start);
+  measurement.totalTokens = 5100;
+  assert.equal(selectHistoryPrefix(fx.historyOf(), { compactAfterTokens: 5000 }, measurement).start, short.start);
 });
 
 test('a shrink rejection tries a different closed region and leaves the rejected region verbatim', async () => {

@@ -97,7 +97,7 @@ try {
     assert.equal(batch.filter(w => /deepseek.harness/i.test(w.headers['user-agent'])).length, 2);
   });
   await test('session relay composes with sanitizer without losing affinity or tool pairs', async () => {
-    relay = createRelay({ llm: ctx.llm, budget, providers: ['aaa'] });
+    relay = createRelay({ llm: ctx.llm, budget, supports: options => options.provider === 'aaa' });
     const offStream = ctx.on('llm/stream', relay.middleware);
     const offHeaders = ctx.on('llm-pi-ai/request-headers', relay.headers);
     try {

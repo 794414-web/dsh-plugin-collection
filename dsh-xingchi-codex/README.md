@@ -1,6 +1,8 @@
-# 星驰 Codex 来源标识 1.1.0
+# 星驰 Codex 来源标识 1.2.0
 
-对配置中的 `xingchiap`、`aaa` 接入，且最终 URL 精确为 `https://api.xingchiapi.com/v1/responses` 或 `/v1/chat/completions` 的 POST 请求进行来源标识适配。不会实现客户端匿名或保证服务端无法识别。
+在 **插件 → 星驰 Codex 来源标识** 中可启用或停用适配、勾选现有模型接入。保存仅更新本插件配置，重载后对整个配置中的新请求生效。未勾选的接入保持原始行为。已移除的接入会保留选择并标为不可用，直至手动取消。
+
+对选中的接入（默认 `xingchiap`、`aaa`），且最终 URL 精确为 `https://api.xingchiapi.com/v1/responses` 或 `/v1/chat/completions` 的 POST 请求进行来源标识适配。不会实现客户端匿名或保证服务端无法识别。
 
 ## 实际处理
 

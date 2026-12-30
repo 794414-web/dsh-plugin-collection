@@ -29,7 +29,7 @@ function setup({ shutdown, put, streamFactory, transformOptions = options => opt
     },
   };
   const rotations = [];
-  relay = createRelay({ llm, budget, providers: ['managed'], signal: shutdown?.signal,
+  relay = createRelay({ llm, budget, supports: o => o.provider === 'managed', signal: shutdown?.signal,
     onRotate: event => rotations.push(event) });
   return { budget, relay, llm, dispatched, observed, rotations, table };
 }
@@ -308,6 +308,9 @@ test('ordinary errors, prose mentions, malformed bodies, and other HTTP statuses
     { code: 'INVALID_REQUEST', message: '400 ' + JSON.stringify({ code: 'other_error', message: code }) },
     { code: 'SERVER', message: 'xingchiap API error (500): ' + JSON.stringify({ code }) },
     { code: 'AUTH', message: '401 ' + JSON.stringify({ code }) },
+    { code: 'PIRTEN_DELIVERY_UNCERTAIN', message: JSON.stringify({ code }) },
+    { code: 'AUTH', status: 401, message: JSON.stringify({ code }) },
+    { code: 'INVALID_REQUEST', status: 503, message: JSON.stringify({ code }) },
     { code: 'RATE_LIMIT', message: '429 rate limit' },
     { code: 'CONTEXT_WINDOW_EXCEEDED', message: 'context is too long' },
     { code: 'QUOTA_EXCEEDED', message: 'quota exhausted' },

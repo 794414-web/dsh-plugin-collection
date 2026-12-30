@@ -1,0 +1,11 @@
+{
+  "name": "@local/pirten-ws",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Session-scoped Responses WebSocket transport for the Pirten q route in DSH Desktop.",
+  "type": "module",
+  "engines": { "dsh": "0.3.0-rc.4" },
+  "exports": { ".": "./index.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg" },
+  "files": ["index.js", "transport.js", "cordis.patch.yml", "locale/*.json", "icon.svg"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { configPage } from './config-page.js';
 import { cleanHeaders, cleanBody, isInferenceURL, CODEX_USER_AGENT } from './privacy.js';
 
 export { CODEX_USER_AGENT };
@@ -48,6 +49,17 @@ export async function* scopedStream(state, next) {
 }
 
 export function apply(ctx, config) {
+  const settings = { enabled: config?.enabled === true, providers: Array.isArray(config?.providers) ? [...config.providers] : [] };
+  const routes = () => ctx.llm.listProviders().map(({ id, name }) => ({ id, name: name || id }));
+  configPage(ctx, {
+    path: '/api/local-xingchi/settings', settings, describe: () => ({ providers: routes() }),
+    validate({ enabled, providers }) {
+      const allowed = new Set([...settings.providers, ...routes().map(p => p.id)]);
+      if (typeof enabled !== 'boolean' || !Array.isArray(providers) || (enabled && !providers.length) ||
+          providers.length > 512 || new Set(providers).size !== providers.length ||
+          providers.some(id => typeof id !== 'string' || !allowed.has(id))) throw Error('Invalid scope');
+    },
+  });
   if (!config?.enabled || !Array.isArray(config.providers)) return;
   const providers = new Set(config.providers);
   const state = { active: true };

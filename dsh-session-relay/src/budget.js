@@ -37,14 +37,16 @@ export function validateRecord(record) {
 export class RequestBudget {
   #table;
   #limit;
+  #limitFor;
   #queues = new Map();
   #accepting = true;
   #makeId;
   #now;
 
-  constructor(table, { rotateAfter = DEFAULT_ROTATE_AFTER, makeId = randomUUID, now = () => new Date().toISOString() } = {}) {
+  constructor(table, { rotateAfter = DEFAULT_ROTATE_AFTER, limitFor, makeId = randomUUID, now = () => new Date().toISOString() } = {}) {
     this.#table = table;
     this.#limit = validateRotateAfter(rotateAfter);
+    this.#limitFor = (provider, id) => validateRotateAfter(limitFor?.(provider, id) ?? this.#limit);
     this.#makeId = makeId;
     this.#now = now;
   }
@@ -84,7 +86,8 @@ export class RequestBudget {
       const old = validateRecord(this.#table.get(key));
       // A concurrent recovery or manual rotation may already have replaced the
       // rejected identity. Reuse that generation unless its own budget is full.
-      const rotated = old !== undefined && (old.requests >= this.#limit
+      const limit = this.#limitFor(provider, localSessionId);
+      const rotated = old !== undefined && (old.requests >= limit
         || old.upstreamSessionId === rejectedSessionId);
       const generation = old === undefined ? 1 : old.generation + Number(rotated);
       const record = {
@@ -99,13 +102,13 @@ export class RequestBudget {
       // Keep the reservation even if cancellation occurs during persistence.
       await this.#table.put(key, record);
       signal?.throwIfAborted();
-      return Object.freeze({ ...record, rotated, rotateAfter: this.#limit });
+      return Object.freeze({ ...record, rotated, rotateAfter: limit });
     });
   }
 
   status(provider, localSessionId) {
     const record = validateRecord(this.#table.get(stateKey(provider, localSessionId)));
-    return record === undefined ? undefined : Object.freeze({ ...record, rotateAfter: this.#limit });
+    return record === undefined ? undefined : Object.freeze({ ...record, rotateAfter: this.#limitFor(provider, localSessionId) });
   }
 
   rotate(provider, localSessionId, signal) {
@@ -123,7 +126,7 @@ export class RequestBudget {
       };
       validateRecord(record);
       await this.#table.put(key, record);
-      return Object.freeze({ ...record, rotateAfter: this.#limit });
+      return Object.freeze({ ...record, rotateAfter: this.#limitFor(provider, localSessionId) });
     });
   }
 

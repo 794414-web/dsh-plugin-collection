@@ -1,20 +1,48 @@
 [
   {
     "name": "@local/dsh-session-relay",
-    "version": "0.1.5",
+    "version": "0.5.0",
     "directory": "dsh-session-relay",
-    "enabled": true
+    "enabled": true,
+    "engines": {
+      "node": ">=22.19.0",
+      "dsh": "^0.4.0-rc.1"
+    }
   },
   {
     "name": "@local/dsh-stream-recovery",
-    "version": "1.1.0",
+    "version": "1.4.0",
     "directory": "dsh-stream-recovery",
-    "enabled": true
+    "enabled": true,
+    "engines": {
+      "dsh": "^0.4.0-rc.1"
+    }
   },
   {
     "name": "@local/dsh-xingchi-codex",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "directory": "dsh-xingchi-codex",
-    "enabled": true
+    "enabled": true,
+    "engines": {
+      "dsh": "^0.4.0-rc.1"
+    }
+  },
+  {
+    "name": "@local/qq-safe-recovery",
+    "version": "0.1.0",
+    "directory": "qq-safe-recovery",
+    "enabled": false,
+    "engines": {
+      "dsh": "^0.4.0-rc.1"
+    }
+  },
+  {
+    "name": "@local/pirten-ws",
+    "version": "1.0.0",
+    "directory": "pirten-ws",
+    "enabled": false,
+    "engines": {
+      "dsh": "0.3.0-rc.4"
+    }
   }
 ]

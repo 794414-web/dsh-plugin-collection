@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "QQ safety recovery",
+    "description": "Adds local credential redaction and a manual new-session recovery flow for provider safety-stop errors. It does not bypass safety checks or send drafts automatically.",
+    "detail": "docs/DETAIL.md"
+  }
+}

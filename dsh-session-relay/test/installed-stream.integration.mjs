@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { RequestBudget } from '../src/budget.js';
 import { createRelay } from '../src/relay.js';
+import { responsesDetector, installedCatalog } from '../src/protocol.js';
 
 // Run this integration test with the installed Desktop Electron runtime in
 // ELECTRON_RUN_AS_NODE mode. Ordinary Node cannot traverse Desktop's app.asar.
@@ -52,7 +53,7 @@ function requestFixture() {
     {
       id: 'assistant-1', role: 'assistant',
       source: { kind: 'model', provider: PROVIDER, model: MODEL, replayState },
-      content: [{ type: 'tool-call', id: 'call-keep', name: 'inspect', input: '{"path":"example"}' }],
+      content: [{ type: 'tool-call', id: 'call-keep', name: 'inspect', arguments: '{"path":"example"}' }],
     },
     {
       id: 'tool-1', role: 'tool', toolCallId: 'call-keep', name: 'inspect',
@@ -94,7 +95,7 @@ async function fixture({ streamFactory, shutdownSignal } = {}) {
   ctx.llm.registerAdapter([PROVIDER, UNMANAGED], new FakeAdapter());
   const { budget, data } = budgetFixture();
   const rotations = [];
-  const relay = createRelay({ llm: ctx.llm, budget, providers: [PROVIDER], signal: shutdownSignal,
+  const relay = createRelay({ llm: ctx.llm, budget, supports: o => o.provider === PROVIDER, signal: shutdownSignal,
     onRotate: event => rotations.push(event) });
   const observed = [];
   ctx.on('llm/stream', (options, next) => { observed.push(options); return next(); });
@@ -125,6 +126,7 @@ function assertPreserved(fx, request) {
   assert.equal(actual.tools, request.tools, 'tool schemas are retained by identity');
   assert.equal(actual.messages[1].source.replayState, request.replayState, 'same-adapter replay survives');
   assert.equal(actual.messages[1].content[0].id, 'call-keep');
+  assert.equal(actual.messages[1].content[0].arguments, '{"path":"example"}');
   assert.equal(actual.messages[2].toolCallId, 'call-keep');
   assert.equal(actual.signal, request.original.signal);
   assert.equal(actual.maxTokens, 128);
@@ -225,6 +227,15 @@ async function withPiAiWire(fakeResponse, callback, { enableRelay = true } = {})
         session_id: 'profile-static-session', 'x-client-request-id': 'profile-static-request' } },
       [UNMANAGED]: profile,
     } });
+    const catalog = await installedCatalog();
+    assert.equal(catalog("openai").some(m => m.api === "openai-responses"), true);
+    const route = ctx.llm.listConfigurableProviders().find(row => row.provider === PROVIDER);
+    const providers = { [PROVIDER]: profile, [UNMANAGED]: profile };
+    const supports = responsesDetector({ llm: ctx.llm, get: () => ({ describe: () => [
+      { ns: route.settingsNs, value: { providers } },
+    ] }) }, catalog);
+    assert.equal(supports({ provider: PROVIDER, model: MODEL }), true);
+    assert.equal(supports({ provider: UNMANAGED, model: MODEL }), true);
     assert.ok(ctx.llm.listProviders().some(provider => provider.id === PROVIDER));
     let reentries = 0;
     ctx.on('llm/stream', (options, next) => {
@@ -232,7 +243,9 @@ async function withPiAiWire(fakeResponse, callback, { enableRelay = true } = {})
       return next();
     });
     if (enableRelay) {
-      relay = createRelay({ llm: ctx.llm, budget, providers: [PROVIDER] });
+      // The bypass comparison deliberately withholds protocol metadata.
+      delete providers[UNMANAGED];
+      relay = createRelay({ llm: ctx.llm, budget, supports });
       ctx.on('llm/stream', relay.middleware);
       ctx.on('llm-pi-ai/request-headers', relay.headers);
     }

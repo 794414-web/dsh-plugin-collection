@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Pirten WebSocket",
+    "description": "Use q / GPT-6.3 Astra to prefer WebSocket and reuse a connection in this session. Uses the existing DSH key only at free.pirten.com. Failed handshakes fall back to SSE; uncertain deliveries are not replayed. Ask the assistant to check Pirten connection status. Disable in Plugins to restore normal routing."
+  }
+}

@@ -1,0 +1,4 @@
+- insert:
+    - id: qq-safe-recovery
+      name: '@local/qq-safe-recovery'
+      config: {}

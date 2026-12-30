@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Pirten WebSocket",
+    "description": "在 q / GPT-6.3 Astra 中自动优先使用 WebSocket，同一会话可复用连接。仅连接 free.pirten.com，沿用 DSH 的现有密钥。握手失败时回退至 SSE；发送后若结果不明则不自动重发。可询问助手“检查 Pirten 连接状态”。在插件中停用即可恢复原传输。"
+  }
+}

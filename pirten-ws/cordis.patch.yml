@@ -1,0 +1,4 @@
+- insert:
+    - id: pirten-ws
+      name: '@local/pirten-ws'
+      config: {}

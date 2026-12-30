@@ -9,7 +9,7 @@ function continuation({turn, step, results}) {
     content:Object.freeze([Object.freeze({type:'text', text})])})
 }
 
-export function installResume(ctx, {classify, settings, record, pending}) {
+export function installResume(ctx, {classify, settings, record, pending, cancelledTurns, onResumeChange}) {
   const turns = new WeakMap()
   const jobs = new Map()
   let disposed = false
@@ -19,6 +19,7 @@ export function installResume(ctx, {classify, settings, record, pending}) {
     clearTimeout(job.timer)
     jobs.delete(job.sessionId)
     pending.delete(job.key)
+    onResumeChange?.()
     if (kind) record({kind, category:job.category, sessionId:job.sessionId})
   }
   function cancel(sessionId) {
@@ -30,7 +31,7 @@ export function installResume(ctx, {classify, settings, record, pending}) {
     const {agent, sessionId, session, until, selection, config} = job
     if (disposed || jobs.get(sessionId) !== job || !pending.has(job.key) || Date.now() > until + 15000) return false
     const now = settings()
-    if (!now.autoResume || now.fallbackModel !== config.fallbackModel || now.resumeSeconds !== config.resumeSeconds) return false
+    if (now.enabled===false || !now.autoResume || now.fallbackModel !== config.fallbackModel || now.resumeSeconds !== config.resumeSeconds) return false
     if (ctx.agents.get(sessionId) !== agent || agent.session !== session || agent.status !== 'idle' || agent.inbox.hasPending !== false) return false
     const route = agent.model.current()
     return route?.provider === selection.provider && route?.model === selection.model && route?.reasoningEffort === selection.reasoningEffort
@@ -63,23 +64,27 @@ export function installResume(ctx, {classify, settings, record, pending}) {
     }
   }
   function schedule(session, checkpoint, failure) {
+    if (cancelledTurns?.get(session)===checkpoint.turn) return
     const config = {...settings()}
-    if (!config.autoResume || !checkpoint.human || checkpoint.automatic || checkpoint.open.size || checkpoint.uncertain) return
+    if (config.enabled===false || !config.autoResume || !checkpoint.human || checkpoint.automatic || checkpoint.open.size || checkpoint.uncertain) return
     const category = classify(failure)
-    if (!allowed.has(category)) return
+    // Never give an exhausted step (including a native retry) another budget
+    // by starting a fresh turn, even when the last failure was a model 404.
+    if (!allowed.has(category) || checkpoint.retried || (category!=='model' && config.maxRetries===0)) return
     const sessionId = session.id
     const agent = ctx.agents.get(sessionId)
     if (!agent || agent.session !== session || agent.inbox.hasPending !== false) return
     const selection = agent.model.current()
     if (!selection?.provider || !selection.model || selection.provider !== checkpoint.provider || selection.model !== checkpoint.model) return
     if (category === 'model' && (!config.fallbackModel?.trim() || config.fallbackModel === selection.model)) return
-    const delay = Math.max(config.resumeSeconds * 1000, failure.providerRetryAfterMs ?? 0)
+    const delay = Math.max(config.resumeSeconds * 1000, Math.ceil(failure.providerRetryAfterMs ?? 0))
     if (!Number.isFinite(delay) || delay < 1000 || delay > 3600000) return
     const key = `resume:${sessionId}`
     const until = Date.now() + delay
     const job = {sessionId, session, agent, key, category, until, selection, config, checkpoint}
     jobs.set(sessionId, job)
     pending.set(key, {sessionId, kind:'resume', category, until})
+    onResumeChange?.()
     job.timer = setTimeout(() => deliver(job), delay)
     record({kind:'resume-pending', category, sessionId})
   }
@@ -102,22 +107,36 @@ export function installResume(ctx, {classify, settings, record, pending}) {
         if (data.source?.kind === 'user') cp.human = true
         if (data.source?.kind === source) cp.automatic = true
         break
-      case 'step/start': cp.step = data.step; break
+      case 'compaction/end': cp.compactionFailed = Boolean(data.error); break
+      case 'step/start':
+        if (cp.step !== data.step) cp.retried = false
+        cp.step = data.step; cp.compactionFailed = false; break
+      case 'llm/retry':
+        if (data.turn===cp.turn && data.step===cp.step) cp.retried=true
+        break
       case 'request/context': cp.provider = data.provider; cp.model = data.model; break
       case 'tool/call': cp.open.add(data.callId); break
       case 'tool/result':
-        if (!cp.open.delete(data.message.toolCallId) || data.message.isError) cp.uncertain = true
+        if (!cp.open.delete(data.message.toolCallId) || data.message.isError || data.error) cp.uncertain = true
         cp.results++
         break
       case 'turn/end':
         turns.delete(session)
-        if (data.turn === cp.turn && data.reason.kind === 'error' && data.reason.error) schedule(session, cp, data.reason.error)
+        if (!cp.compactionFailed && data.turn === cp.turn && data.reason.kind === 'error' && data.reason.error) schedule(session, cp, data.reason.error)
         break
     }
   })
-  ctx.on('agent/disposed', ({agent}) => { cancel(agent.id) })
-  ctx.on('workspace/session-stop', ({sessionId}) => { cancel(sessionId) })
-  ctx.on('workspace/session-archived', ({sessionId}) => { cancel(sessionId) })
+  function stop(sessionId) {
+    if (sessionId===undefined) return // cancel(undefined) is reserved for explicit cancel-all
+    // An archive can arrive before turn/end. Discard the live checkpoint too,
+    // otherwise a trailing error could create new work after cancellation.
+    const session=ctx.agents.get(sessionId)?.session
+    if (session) turns.delete(session)
+    cancel(sessionId)
+  }
+  ctx.on('agent/disposed', ({agent}) => { turns.delete(agent.session); cancel(agent.id) })
+  ctx.on('workspace/session-stop', ({sessionIds}) => { for (const id of sessionIds) stop(id) })
+  ctx.on('workspace/session-archived', ({sessionId}) => stop(sessionId))
   ctx.effect(() => () => { disposed = true; cancel() })
   return cancel
 }

@@ -1,10 +1,12 @@
 {
   "name": "@local/dsh-xingchi-codex",
-  "version": "1.1.0",
+  "version": "1.2.0",
+  "engines": { "dsh": "^0.4.0-rc.1" },
   "description": "星驰来源标识适配与客户端元数据清理（不保证隐藏客户端）",
   "private": true,
   "type": "module",
-  "exports": { ".": "./index.js", "./locale/*.json": "./locale/*.json" },
-  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "exports": { ".": "./index.js", "./client": "./client.js", "./icon": "./icon.svg", "./locale/*.json": "./locale/*.json" },
+  "files": ["index.js", "privacy.js", "config-page.js", "client.js", "icon.svg", "locale", "cordis.patch.yml", "README.md"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "client": { "platform": "web", "immediately": true, "inject": [] } },
   "scripts": { "test": "node --test index.test.js" }
 }

@@ -17,9 +17,14 @@ function failureChunk(signal, recovering = false) {
 }
 
 const SESSION_TURN_LIMIT_CODE = 'session_turn_limit_exceeded';
+// Process-only hint shared with stream recovery. A compaction retry must
+// charge the original session, never create a new budget for a wire alias.
+const compactionOwner = Symbol.for('@local/dsh-session-relay/compaction-owner/v1');
 
 function isSessionTurnLimit(failure) {
+  if (failure?.status != null && failure.status !== 400) return false;
   if (failure?.code === SESSION_TURN_LIMIT_CODE) return true;
+  if (failure?.code && !['INVALID_REQUEST', 'PI_AI_ERROR', 'HTTP_400'].includes(failure.code)) return false;
   if (typeof failure?.message !== 'string') return false;
   // pi-ai flattens HTTP errors into their message. The installed adapter emits
   // `<provider> API error (400): <JSON>`; SDKs may emit `400 <JSON>` instead.
@@ -40,8 +45,7 @@ function isSessionTurnLimit(failure) {
  * their exact references/values. A private enumerable symbol carries a one-shot
  * bypass through shallow copies without changing the original request or JSON.
  */
-export function createRelay({ llm, budget, providers, signal: shutdownSignal, onRotate = () => {}, onReserveError = () => {} }) {
-  const allowed = new Set(providers);
+export function createRelay({ llm, budget, supports, signal: shutdownSignal, onRotate = () => {}, onReserveError = () => {} }) {
   const forwardKey = Symbol('session-relay-forward');
   const forwarded = new WeakSet();
   const activeIdentities = new Map();
@@ -55,14 +59,14 @@ export function createRelay({ llm, budget, providers, signal: shutdownSignal, on
       forwarded.delete(capability);
       return next();
     }
-    if (!allowed.has(options.provider)
+    if (!supports(options)
       || typeof options.sessionId !== 'string' || options.sessionId.length === 0) {
       return next();
     }
-    return relay(options);
+    return relay(options, next);
   }
 
-  async function* relay(options) {
+  async function* relay(options, next) {
     let settle;
     const completion = new Promise(resolve => { settle = resolve; });
     active.add(completion);
@@ -83,10 +87,12 @@ export function createRelay({ llm, budget, providers, signal: shutdownSignal, on
           return;
         }
         if (reservation.rotated) onRotate({ provider: options.provider, generation: reservation.generation });
+        if (!supports(options)) { yield* next(); return; }
         const capability = Object.freeze({ provider: options.provider, sessionId: reservation.upstreamSessionId });
         const forwardedOptions = Object.freeze({
           ...options,
           sessionId: reservation.upstreamSessionId,
+          ...(options.purpose === 'compaction' && { [compactionOwner]: options.sessionId }),
           ...signal === undefined ? {} : { signal },
           [forwardKey]: capability,
         });

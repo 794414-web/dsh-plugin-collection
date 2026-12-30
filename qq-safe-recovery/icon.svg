@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Safety recovery">
+  <path d="M32 5 54 13v16c0 14-8.8 24.8-22 30C18.8 53.8 10 43 10 29V13z" fill="#4b6bff"/>
+  <path d="M32 14v35c9.1-4.2 14-11.8 14-21V19z" fill="#91a4ff" opacity=".85"/>
+  <path d="M32 20a10 10 0 0 0-10 10v3h-3v12h26V33h-3v-3a10 10 0 0 0-10-10Zm-6 13v-3a6 6 0 0 1 12 0v3Z" fill="#fff"/>
+</svg>

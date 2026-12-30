@@ -1,5 +1,5 @@
 param(
-  [string[]]$TestFiles = @('installed-stream.integration.mjs', 'lifecycle.integration.mjs', 'history.integration.mjs')
+  [string[]]$TestFiles = @('installed-stream.integration.mjs', 'lifecycle.integration.mjs', 'history.integration.mjs', 'rounds.integration.mjs')
 )
 $ErrorActionPreference = 'Stop'
 if (-not $env:DSH_NODE_EXECUTABLE -or -not $env:DSH_INSTALL_DIR) {
